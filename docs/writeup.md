@@ -14,11 +14,7 @@ ARC-AGI-3 drops an agent into interactive grid games with no rules and no stated
 
 ![System architecture in three layers](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/architecture.png)
 
-| Layer | Component | Why |
-|---|---|---|
-| Model | Qwen3.8-Flash-Next, a mixture-of-experts LLM, experts pruned 512 to 416, 4-bit weights | frees GPU memory for the KV cache |
-| Serving | SGLang with radix prefix cache, NVFP4 KV cache, MTP speculative decoding | tokens per second |
-| Agent | Duck harness (Tufa Labs) with Franzen's patch: the model writes its world model as Python and acts through `action([...])` | public base, +10 points over our own harness |
+![System layers](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/table_system.png)
 
 Our own harness peaked at 14.47. The public base gave 24.62 on the first try, so we dropped ours and spent three weeks making the public one run faster and waste less.
 
@@ -28,19 +24,9 @@ We wrote the score as tokens per game, times levels per token, times value per l
 
 ![Saturated throughput and score](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/throughput.png)
 
-| Submission | Change | Public score |
-|---|---|---|
-| Public base | Franzen notebook, unchanged | 24.62 |
-| F8 | pruned experts, NVFP4 KV, cache repaired | 33.77 |
-| F9 | F8 + BLANKFIX, 24 game slots | 31.01 |
-| F10 | F9 with 25 slots | **38.15** |
+![Public scores by submission](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/table_scores.png)
 
-| Configuration | Saturated throughput (tokens/s) |
-|---|---|
-| F5 | 620 |
-| 448 experts | 646 |
-| 416 experts (F8) | 907 to 923 |
-| F9 (24 slots, Colab bench) | 1,064 |
+![Saturated throughput by configuration](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/table_throughput.png)
 
 ## The two bugs that paid more than every prompt idea
 
@@ -64,10 +50,7 @@ More than 140 experiments, each with its decision rule and forecast written befo
 
 ## Public to private
 
-| | Score | Rank |
-|---|---|---|
-| Public leaderboard | 38.15 | 38th of 5,048 |
-| Private leaderboard | **38.77** | **46th of 4,923, Silver** |
+![Public versus private result](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/table_final.png)
 
 The score went up slightly on the unseen half, and the rank moved by 8 places. That is what we would expect from gains that come from throughput and cache hygiene, not from tuning to the public games. One final score per team is one draw, so we do not claim more than that.
 
