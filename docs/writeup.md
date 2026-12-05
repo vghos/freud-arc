@@ -1,45 +1,54 @@
-# ARC-AGI-3: what moved our score, and what did not
+# 46th of 4,923 on ARC-AGI-3: we beat the benchmark's hardest problem with plumbing, not prompts
 
-**Final rank: 46th of 4,923 teams (top 0.93%), private score 38.77, Kaggle Silver medal.** Public rank on the first half of the games: 38th (38.15). Official results: <https://arcprize.org/blog/arc-prize-2026-results-analysis>. Code and lab notebook: <https://github.com/vghos/freud-arc>.
+**Silver medal. Private score 38.77. Public score 38.15 (38th).** Official results: <https://arcprize.org/blog/arc-prize-2026-results-analysis> · Code, lab notebook, media: <https://github.com/vghos/freud-arc>
 
-![Score progression and final result](figures/final_result.png) The full record is in [RESEARCH.md](RESEARCH.md); this page is the short version.
+![From 14.47 to 38.77](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/final_result.png)
 
-## The problem
+## What ARC-AGI-3 is
 
-ARC-AGI-3 drops an agent into grid games it has never seen, with no rules and no stated goal. The agent has to explore, work out what it is supposed to do, and then do it in few actions, because each level is scored against a human's action count. On Kaggle everything runs offline on one GPU (RTX PRO 6000, 96 GB) for nine hours, over 110 hidden games. Half of them count for the public leaderboard, the other half only for the final ranking.
+ARC-AGI-3 is the interactive version of the ARC Prize benchmark, built to measure how efficiently an AI learns compared with a human. An agent is dropped into a small grid game it has never seen. Nobody tells it the rules. Nobody tells it what winning looks like. It has to press buttons, watch what changes, and work it out.
 
-## The system
+The agent is then scored on how few actions it needs to clear each level, compared with human players. Wasted moves cost points.
 
-![System architecture in three layers](figures/architecture.png)
+## The problems we set out to solve
+
+- **Exploring with no instructions.** The agent starts blind, and every action it spends learning counts against it.
+- **Finding the goal.** The objective of each game is never stated and has to be inferred from the screen.
+- **Building a world model.** The agent has to predict what its actions will do, and fix that model when it is wrong.
+- **Acting efficiently.** A level cleared in 300 moves is worth far less than one cleared in 30.
+- **Doing all of it on a fixed budget.** One GPU, nine hours, no internet, 110 hidden games.
+- **Knowing what actually helped.** A single score moves by about 3 points from run to run, so most "improvements" are noise.
+
+## The competition in brief
+
+ARC Prize 2026 is run on Kaggle with an $850,000 prize pool and 4,923 teams. The 110 games are hidden. Half of them score the public leaderboard during the competition; the other half decide the final ranking and stay unseen until the end. 25 of the games are public and can be studied.
+
+![The 25 public ARC-AGI-3 games](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/public_games.png)
+
+## Our system
+
+![System architecture in three layers](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/architecture.png)
 
 | Layer | Component | Why |
 |---|---|---|
-| Model | Qwen3.8-Flash-Next, experts 512 to 416, 4-bit | frees memory for the KV cache |
-| Serving | SGLang, radix prefix cache, NVFP4 KV, MTP speculative decoding | throughput |
-| Agent | Duck harness + Franzen patch, world model as Python | public base, +10 points over our own harness |
+| Model | Qwen3.8-Flash-Next, a mixture-of-experts LLM, experts pruned 512 to 416, 4-bit weights | frees GPU memory for the KV cache |
+| Serving | SGLang with radix prefix cache, NVFP4 KV cache, MTP speculative decoding | tokens per second |
+| Agent | Duck harness (Tufa Labs) with Franzen's patch: the model writes its world model as Python and acts through `action([...])` | public base, +10 points over our own harness |
 
-Three layers.
+Our own harness peaked at 14.47. The public base gave 24.62 on the first try, so we dropped ours and spent three weeks making the public one run faster and waste less.
 
-1. **Model.** An open-weight mixture-of-experts LLM (Qwen3.8-Flash-Next) with its experts pruned from 512 to 416 and weights in 4 bits, so that it leaves room for the KV cache.
-2. **Serving.** SGLang with a radix prefix cache, an NVFP4 KV cache and speculative decoding.
-3. **Agent.** The public Duck harness from Tufa Labs with Franzen's patch. The model writes its own world model as Python code and acts through a single `action([...])` call. We added a level-cleared memory and a context flush at 72k tokens.
+## What the score followed: throughput
 
-We started from our own harness, which peaked at 14.47. The public base gave 24.62 straight away, so we dropped ours and put the three weeks into making the public one run faster and waste less.
+We wrote the score as tokens per game, times levels per token, times value per level. Raising tokens per game by 1.47x raised the score by 1.40x. The other two factors barely moved.
 
-## What the score followed
-
-Throughput. We wrote the score as tokens per game, times levels per token, times value per level. Raising tokens per game by 1.47x raised the score by 1.40x. The other two factors barely moved.
+![Saturated throughput and score](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/throughput.png)
 
 | Submission | Change | Public score |
 |---|---|---|
 | Public base | Franzen notebook, unchanged | 24.62 |
 | F8 | pruned experts, NVFP4 KV, cache repaired | 33.77 |
-| F9 | F8 plus BLANKFIX, 24 game slots | 31.01 |
+| F9 | F8 + BLANKFIX, 24 game slots | 31.01 |
 | F10 | F9 with 25 slots | **38.15** |
-
-A public score carries about 3 points of noise. We read these rows as a direction, not as a ranking of small effects.
-
-![Saturated throughput and score](figures/throughput.png)
 
 | Configuration | Saturated throughput (tokens/s) |
 |---|---|
@@ -48,11 +57,11 @@ A public score carries about 3 points of noise. We read these rows as a directio
 | 416 experts (F8) | 907 to 923 |
 | F9 (24 slots, Colab bench) | 1,064 |
 
-## The bugs that paid the most
+## The two bugs that paid more than every prompt idea
 
-Two prefix-cache defects were silently recomputing the context. In the first, a lock on Mamba layers made one request in three lose its whole cache. In the second, which we called BLANKFIX, the harness stripped blank lines from the reasoning it sent back, so 48.9% of continuations missed the cache. After the fix, fresh prefill per generated token fell from 2.20 to 1.32. The same line sits in the derivatives of the most-used public notebook.
+Two prefix-cache defects were silently recomputing the context. A lock on the Mamba layers made one request in three lose its whole cache. And BLANKFIX, a one-line harness bug, stripped blank lines from the reasoning sent back to the model, so 48.9% of continuations missed the cache. Fresh prefill per generated token fell from 2.20 to 1.32 once it was fixed. The same line sits in the derivatives of the most-used public notebook.
 
-![Prefix cache before and after](figures/prefix_cache.png)
+![Prefix cache before and after](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/prefix_cache.png)
 
 ## What failed
 
@@ -62,21 +71,21 @@ Two prefix-cache defects were silently recomputing the context. In the first, a 
 - **Six prompt rewrites**: no measurable effect.
 - **A 25-game bench as a selector**: it carries ±10 to 12 levels of noise. It rules out disasters; it cannot rank a 5% effect.
 
-![Negative results](figures/negative_results.png)
+![Negative results](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/negative_results.png)
 
 ## Method
 
-Every experiment, more than 140 of them, has its decision rule and a forecast written before the result. We benched in the saturated regime (many games in parallel), because a quiet bench hid the cache pressure that the real run had. External model reviews were treated as hypotheses and checked against code and logs, never as results. Claude Opus coordinated and verified, and Claude Sonnet read the code and built the benches.
+More than 140 experiments, each with its decision rule and forecast written before the result. We benched in the saturated regime, because a quiet bench hid the cache pressure of the real run. External model reviews were treated as hypotheses and checked against code and logs. Claude Opus coordinated and verified; Claude Sonnet read the code and built the benches.
 
-## The private half
+## Public to private
 
 | | Score | Rank |
 |---|---|---|
 | Public leaderboard | 38.15 | 38th of 5,048 |
 | Private leaderboard | **38.77** | **46th of 4,923, Silver** |
 
-The rank moved from 38th (38.15) to 46th (38.77) when the unseen half of the games was scored: the score even went up slightly. That is a small move for a field of nearly 5,000 teams, and it is what we would expect from a system whose gains came from throughput and cache hygiene rather than from tuning to the 25 public games. It is not proof of generalization on its own; one final score per team is one draw.
+The score went up slightly on the unseen half, and the rank moved by 8 places. That is what we would expect from gains that come from throughput and cache hygiene, not from tuning to the public games. One final score per team is one draw, so we do not claim more than that.
 
-After the close, the top teams reported throughputs of 1,700 to 3,400 tokens/s, against about 1,060 for us, and a plateau after five or six hours once only the hardest games remain. That is where we would start next time.
+After the close, the top teams reported 1,700 to 3,400 tokens/s against our 1,060, and a plateau after five or six hours once only the hardest games remain. That is where we would start next time.
 
-Code, logs and the lab notebook: <https://github.com/vghos/freud-arc>.
+Everything is open: <https://github.com/vghos/freud-arc>
