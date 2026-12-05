@@ -1,0 +1,43 @@
+{
+  "game_id": "sb26-7fbdac44",
+  "agent_name": "duck-harness",
+  "status": "gave_up",
+  "pass_index": 0,
+  "pass_label": "0",
+  "eventCount": 109,
+  "lastEvent": {
+    "score": 5,
+    "state": "NOT_FINISHED",
+    "level": 6,
+    "run_status": "playing",
+    "type": "action",
+    "title": "Action 84",
+    "action_num": 84,
+    "analysis_step": 22,
+    "action_name": "ACTION5",
+    "action_display": "SPACE",
+    "reward": 0.125,
+    "board_changed": true,
+    "done": false,
+    "level_completed": true,
+    "game_over": false,
+    "run_complete": false,
+    "batch_index": 1,
+    "batch_size": 1
+  },
+  "viewer_steps": [],
+  "replay_url": "solver_analysis/sb26-7fbdac44_p0.html",
+  "levels_completed": 5,
+  "total_levels": 8,
+  "actions_per_level": [
+    12,
+    25,
+    15,
+    15,
+    17,
+    0,
+    0,
+    0
+  ],
+  "final_score": 41.66666666666667
+}
