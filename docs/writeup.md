@@ -1,27 +1,12 @@
-# 46th of 4,923 on ARC-AGI-3: we beat the benchmark's hardest problem with plumbing, not prompts
+# ARC-AGI-3, 46th of 4,923 (Silver): fixing the plumbing beat every prompt idea
 
 **Silver medal. Private score 38.77. Public score 38.15 (38th).** Official results: <https://arcprize.org/blog/arc-prize-2026-results-analysis> · Code, lab notebook, media: <https://github.com/vghos/freud-arc>
 
 ![From 14.47 to 38.77](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/final_result.png)
 
-## What ARC-AGI-3 is
+## Context
 
-ARC-AGI-3 is the interactive version of the ARC Prize benchmark, built to measure how efficiently an AI learns compared with a human. An agent is dropped into a small grid game it has never seen. Nobody tells it the rules. Nobody tells it what winning looks like. It has to press buttons, watch what changes, and work it out.
-
-The agent is then scored on how few actions it needs to clear each level, compared with human players. Wasted moves cost points.
-
-## The problems we set out to solve
-
-- **Exploring with no instructions.** The agent starts blind, and every action it spends learning counts against it.
-- **Finding the goal.** The objective of each game is never stated and has to be inferred from the screen.
-- **Building a world model.** The agent has to predict what its actions will do, and fix that model when it is wrong.
-- **Acting efficiently.** A level cleared in 300 moves is worth far less than one cleared in 30.
-- **Doing all of it on a fixed budget.** One GPU, nine hours, no internet, 110 hidden games.
-- **Knowing what actually helped.** A single score moves by about 3 points from run to run, so most "improvements" are noise.
-
-## The competition in brief
-
-ARC Prize 2026 is run on Kaggle with an $850,000 prize pool and 4,923 teams. The 110 games are hidden. Half of them score the public leaderboard during the competition; the other half decide the final ranking and stay unseen until the end. 25 of the games are public and can be studied.
+ARC-AGI-3 drops an agent into interactive grid games with no rules and no stated goal, and scores it on how few actions it needs compared with a human. Constraints: one GPU, nine hours, offline, 110 hidden games. Half the games score the public leaderboard, the other half decide the final ranking. Public rank on the first half: 38th. 25 games are public:
 
 ![The 25 public ARC-AGI-3 games](https://raw.githubusercontent.com/vghos/freud-arc/main/docs/figures/public_games.png)
 
